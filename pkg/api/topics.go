@@ -38,6 +38,7 @@ type TopicsEndpoints struct{}
 // @Security Bearer
 // @Param        limit query integer false "limits size of result; 0 means unlimited"
 // @Param        offset query integer false "offset to be used in combination with limit"
+// @Param        ids query string false "comma separated list of ids the result is restricted to; an empty value matches nothing"
 // @Produce      json
 // @Success      200 {array}  model.Topic
 // @Failure      400

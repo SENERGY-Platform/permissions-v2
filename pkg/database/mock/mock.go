@@ -91,7 +91,7 @@ func (this *Mock) ListResourcesByPermissions(ctx context.Context, topicId string
 	this.mux.Lock()
 	defer this.mux.Unlock()
 	for _, element := range this.resources {
-		if element.TopicId == topicId && checkPerms(element, userId, roleIds, groupIds, permissions...) {
+		if element.TopicId == topicId && checkPerms(element, userId, roleIds, groupIds, permissions...) && inIds(options.Ids, element.Id) {
 			result = append(result, element.Resource)
 		}
 	}
@@ -193,7 +193,7 @@ func (this *Mock) AdminListResourceIds(ctx context.Context, topicId string, list
 	this.mux.Lock()
 	defer this.mux.Unlock()
 	for _, element := range this.resources {
-		if element.TopicId == topicId {
+		if element.TopicId == topicId && inIds(listOptions.Ids, element.Id) {
 			result = append(result, element.Id)
 		}
 	}
@@ -205,7 +205,7 @@ func (this *Mock) AdminListResources(ctx context.Context, topicId string, listOp
 	this.mux.Lock()
 	defer this.mux.Unlock()
 	for _, element := range this.resources {
-		if element.TopicId == topicId && (listOptions.Ids == nil || slices.Contains(listOptions.Ids, element.Id)) {
+		if element.TopicId == topicId && inIds(listOptions.Ids, element.Id) {
 			result = append(result, element.Resource)
 		}
 	}
@@ -309,7 +309,17 @@ func (this *Mock) GetTopic(ctx context.Context, id string) (result model.Topic, 
 func (this *Mock) ListTopics(ctx context.Context, options model.ListOptions) (result []model.Topic, err error) {
 	this.mux.Lock()
 	defer this.mux.Unlock()
-	return limitOffset(this.topics, options.Limit, options.Offset), nil
+	for _, topic := range this.topics {
+		if inIds(options.Ids, topic.Id) {
+			result = append(result, topic)
+		}
+	}
+	return limitOffset(result, options.Limit, options.Offset), nil
+}
+
+// inIds applies the Ids of model.ListOptions the way the mongo implementation does: nil restricts nothing
+func inIds(ids []string, id string) bool {
+	return ids == nil || slices.Contains(ids, id)
 }
 
 func (this *Mock) DeleteTopic(ctx context.Context, id string) error {

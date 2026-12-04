@@ -24,7 +24,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 
 	"github.com/SENERGY-Platform/gin-middleware/otelx"
@@ -61,12 +60,7 @@ func (this *ClientImpl) ListTopics(token string, options ListOptions) (result []
 
 func (this *ClientImpl) ListTopicsContext(ctx context.Context, token string, options ListOptions) (result []Topic, err error, code int) {
 	query := url.Values{}
-	if options.Limit > 0 {
-		query.Set("limit", strconv.FormatInt(options.Limit, 10))
-	}
-	if options.Offset > 0 {
-		query.Set("offset", strconv.FormatInt(options.Offset, 10))
-	}
+	options.AddToQuery(query)
 	req, err := http.NewRequest(http.MethodGet, this.serverUrl+"/admin/topics?"+query.Encode(), nil)
 	if err != nil {
 		return result, err, 0
@@ -163,12 +157,7 @@ func (this *ClientImpl) AdminListResourceIds(token string, topicId string, optio
 
 func (this *ClientImpl) AdminListResourceIdsContext(ctx context.Context, token string, topicId string, options ListOptions) (ids []string, err error, code int) {
 	query := url.Values{}
-	if options.Limit > 0 {
-		query.Set("limit", strconv.FormatInt(options.Limit, 10))
-	}
-	if options.Offset > 0 {
-		query.Set("offset", strconv.FormatInt(options.Offset, 10))
-	}
+	options.AddToQuery(query)
 	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%v/admin/resources/%v?%v", this.serverUrl, url.PathEscape(topicId), query.Encode()), nil)
 	if err != nil {
 		return ids, err, 0
@@ -183,12 +172,7 @@ func (this *ClientImpl) ListAccessibleResourceIds(token string, topicId string, 
 func (this *ClientImpl) ListAccessibleResourceIdsContext(ctx context.Context, token string, topicId string, options ListOptions, permissions ...Permission) (ids []string, err error, code int) {
 	query := url.Values{}
 	query.Set("permissions", PermissionList(permissions).Encode())
-	if options.Limit > 0 {
-		query.Set("limit", strconv.FormatInt(options.Limit, 10))
-	}
-	if options.Offset > 0 {
-		query.Set("offset", strconv.FormatInt(options.Offset, 10))
-	}
+	options.AddToQuery(query)
 	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%v/accessible/%v?%v", this.serverUrl, url.PathEscape(topicId), query.Encode()), nil)
 	if err != nil {
 		return ids, err, 0
@@ -202,12 +186,7 @@ func (this *ClientImpl) ListResourcesWithAdminPermission(token string, topicId s
 
 func (this *ClientImpl) ListResourcesWithAdminPermissionContext(ctx context.Context, token string, topicId string, options ListOptions) (result []Resource, err error, code int) {
 	query := url.Values{}
-	if options.Limit > 0 {
-		query.Set("limit", strconv.FormatInt(options.Limit, 10))
-	}
-	if options.Offset > 0 {
-		query.Set("offset", strconv.FormatInt(options.Offset, 10))
-	}
+	options.AddToQuery(query)
 	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%v/manage/%v?%v", this.serverUrl, url.PathEscape(topicId), query.Encode()), nil)
 	if err != nil {
 		return result, err, 0

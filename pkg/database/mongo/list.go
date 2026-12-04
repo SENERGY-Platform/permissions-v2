@@ -180,6 +180,9 @@ func (this *Database) ListResourcesByPermissions(ctx context.Context, topicId st
 	opt.SetSort(bson.D{{PermissionsEntryBson.Id, 1}})
 
 	filter := bson.M{PermissionsEntryBson.TopicId: topicId, "$and": permissionsFilter}
+	if listOptions.Ids != nil {
+		filter[PermissionsEntryBson.Id] = bson.M{"$in": listOptions.Ids}
+	}
 	cursor, err := this.permissionsCollection().Find(ctx, filter, opt)
 	if err != nil {
 		return result, err

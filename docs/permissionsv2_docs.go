@@ -35,11 +35,6 @@ const docTemplatepermissionsv2 = `{
         },
         "/accessible/{topic}": {
             "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
                 "description": "list accessible resource ids",
                 "produces": [
                     "application/json"
@@ -73,6 +68,12 @@ const docTemplatepermissionsv2 = `{
                         "description": "offset to be used in combination with limit",
                         "name": "offset",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "comma separated list of ids the result is restricted to; an empty value matches nothing",
+                        "name": "ids",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -94,16 +95,16 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
-            }
-        },
-        "/admin/load/permission-search": {
-            "post": {
+                },
                 "security": [
                     {
                         "Bearer": []
                     }
-                ],
+                ]
+            }
+        },
+        "/admin/load/permission-search": {
+            "post": {
                 "description": "load rights from permission-search, requesting user must have admin right",
                 "consumes": [
                     "application/json"
@@ -145,16 +146,16 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
-            }
-        },
-        "/admin/resources/{topic}": {
-            "get": {
+                },
                 "security": [
                     {
                         "Bearer": []
                     }
-                ],
+                ]
+            }
+        },
+        "/admin/resources/{topic}": {
+            "get": {
                 "description": "lists resource ids in topic, requesting user must be in admin group",
                 "produces": [
                     "application/json"
@@ -182,6 +183,12 @@ const docTemplatepermissionsv2 = `{
                         "description": "offset to be used in combination with limit",
                         "name": "offset",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "comma separated list of ids the result is restricted to; an empty value matches nothing",
+                        "name": "ids",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -206,16 +213,16 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
-            }
-        },
-        "/admin/topics": {
-            "get": {
+                },
                 "security": [
                     {
                         "Bearer": []
                     }
-                ],
+                ]
+            }
+        },
+        "/admin/topics": {
+            "get": {
                 "description": "lists topics with their configuration, requesting user must be admin",
                 "produces": [
                     "application/json"
@@ -235,6 +242,12 @@ const docTemplatepermissionsv2 = `{
                         "type": "integer",
                         "description": "offset to be used in combination with limit",
                         "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "comma separated list of ids the result is restricted to; an empty value matches nothing",
+                        "name": "ids",
                         "in": "query"
                     }
                 ],
@@ -260,14 +273,14 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
-            },
-            "post": {
+                },
                 "security": [
                     {
                         "Bearer": []
                     }
-                ],
+                ]
+            },
+            "post": {
                 "description": "set topic config, requesting user must be admin",
                 "consumes": [
                     "application/json"
@@ -318,16 +331,16 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
-            }
-        },
-        "/admin/topics/{id}": {
-            "get": {
+                },
                 "security": [
                     {
                         "Bearer": []
                     }
-                ],
+                ]
+            }
+        },
+        "/admin/topics/{id}": {
+            "get": {
                 "description": "get topic config, requesting user must be admin",
                 "produces": [
                     "application/json"
@@ -367,14 +380,14 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
-            },
-            "put": {
+                },
                 "security": [
                     {
                         "Bearer": []
                     }
-                ],
+                ]
+            },
+            "put": {
                 "description": "set topic config, requesting user must be admin",
                 "consumes": [
                     "application/json"
@@ -426,14 +439,14 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
-            },
-            "delete": {
+                },
                 "security": [
                     {
                         "Bearer": []
                     }
-                ],
+                ]
+            },
+            "delete": {
                 "description": "remove topic config, requesting user must be admin",
                 "tags": [
                     "topics"
@@ -467,16 +480,16 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
-            }
-        },
-        "/check/{topic}": {
-            "get": {
+                },
                 "security": [
                     {
                         "Bearer": []
                     }
-                ],
+                ]
+            }
+        },
+        "/check/{topic}": {
+            "get": {
                 "description": "check multiple permissions",
                 "produces": [
                     "application/json"
@@ -526,16 +539,16 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
-            }
-        },
-        "/check/{topic}/{id}": {
-            "get": {
+                },
                 "security": [
                     {
                         "Bearer": []
                     }
-                ],
+                ]
+            }
+        },
+        "/check/{topic}/{id}": {
+            "get": {
                 "description": "check permission",
                 "produces": [
                     "application/json"
@@ -582,16 +595,16 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
-            }
-        },
-        "/export": {
-            "get": {
+                },
                 "security": [
                     {
                         "Bearer": []
                     }
-                ],
+                ]
+            }
+        },
+        "/export": {
+            "get": {
                 "description": "export",
                 "produces": [
                     "application/json"
@@ -648,7 +661,12 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
             }
         },
         "/health": {
@@ -667,11 +685,6 @@ const docTemplatepermissionsv2 = `{
         },
         "/import": {
             "put": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
                 "description": "import",
                 "tags": [
                     "import/export"
@@ -728,16 +741,16 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
-            }
-        },
-        "/manage/{topic}": {
-            "get": {
+                },
                 "security": [
                     {
                         "Bearer": []
                     }
-                ],
+                ]
+            }
+        },
+        "/manage/{topic}": {
+            "get": {
                 "description": "lists resources the user has admin rights to",
                 "produces": [
                     "application/json"
@@ -765,6 +778,12 @@ const docTemplatepermissionsv2 = `{
                         "description": "offset to be used in combination with limit",
                         "name": "offset",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "comma separated list of ids the result is restricted to; an empty value matches nothing",
+                        "name": "ids",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -789,14 +808,14 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
-            },
-            "delete": {
+                },
                 "security": [
                     {
                         "Bearer": []
                     }
-                ],
+                ]
+            },
+            "delete": {
                 "description": "delete many resources of one topic, requesting user must be admin. Unknown ids are ignored. There is no limit on the number of ids; callers should batch their requests.",
                 "consumes": [
                     "application/json"
@@ -842,16 +861,16 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
-            }
-        },
-        "/manage/{topic}/{id}": {
-            "get": {
+                },
                 "security": [
                     {
                         "Bearer": []
                     }
-                ],
+                ]
+            }
+        },
+        "/manage/{topic}/{id}": {
+            "get": {
                 "description": "get resource, requesting user must have admin right  on the resource",
                 "produces": [
                     "application/json"
@@ -895,14 +914,14 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
-            },
-            "put": {
+                },
                 "security": [
                     {
                         "Bearer": []
                     }
-                ],
+                ]
+            },
+            "put": {
                 "description": "get resource rights, requesting user must have admin right on resource to update, requesting user must have admin rights on topic to create",
                 "consumes": [
                     "application/json"
@@ -964,14 +983,14 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
-            },
-            "delete": {
+                },
                 "security": [
                     {
                         "Bearer": []
                     }
-                ],
+                ]
+            },
+            "delete": {
                 "description": "delete resource, requesting user must have admin right on the resource, topic must have NoCqrs=true",
                 "tags": [
                     "manage"
@@ -1012,16 +1031,16 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
-            }
-        },
-        "/permissions/{topic}": {
-            "get": {
+                },
                 "security": [
                     {
                         "Bearer": []
                     }
-                ],
+                ]
+            }
+        },
+        "/permissions/{topic}": {
+            "get": {
                 "description": "list the computed permissions to resources of the given topic and ids, group and user permissions are merged, unknown ids will get entries in the result",
                 "produces": [
                     "application/json"
@@ -1065,16 +1084,16 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
-            }
-        },
-        "/query/permissions/{topic}": {
-            "post": {
+                },
                 "security": [
                     {
                         "Bearer": []
                     }
-                ],
+                ]
+            }
+        },
+        "/query/permissions/{topic}": {
+            "post": {
                 "description": "list the computed permissions to resources of the given topic and ids, group and user permissions are merged, unknown ids will get entries in the result",
                 "produces": [
                     "application/json"
@@ -1123,7 +1142,12 @@ const docTemplatepermissionsv2 = `{
                     "500": {
                         "description": "Internal Server Error"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
             }
         }
     },

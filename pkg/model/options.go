@@ -19,15 +19,39 @@ package model
 import (
 	"net/url"
 	"strconv"
+	"strings"
 )
 
 type ListOptions struct {
 	Limit  int64 // 0 -> unlimited
 	Offset int64
-	Ids    []string
+	Ids    []string // nil -> no restriction; empty -> nothing
+}
+
+// AddToQuery writes the options as query parameters, the counterpart of ListOptionsFromQuery.
+// Ids go out as a comma separated "ids"; an empty, non-nil list is sent as "ids=" so that it
+// keeps meaning nothing instead of everything.
+func (this ListOptions) AddToQuery(q url.Values) {
+	if this.Limit > 0 {
+		q.Set("limit", strconv.FormatInt(this.Limit, 10))
+	}
+	if this.Offset > 0 {
+		q.Set("offset", strconv.FormatInt(this.Offset, 10))
+	}
+	if this.Ids != nil {
+		q.Set("ids", strings.Join(this.Ids, ","))
+	}
 }
 
 func ListOptionsFromQuery(q url.Values) (result ListOptions, err error) {
+	if q.Has("ids") {
+		result.Ids = []string{}
+		for _, id := range strings.Split(q.Get("ids"), ",") {
+			if id = strings.TrimSpace(id); id != "" {
+				result.Ids = append(result.Ids, id)
+			}
+		}
+	}
 	limit := q.Get("limit")
 	if limit != "" {
 		result.Limit, err = strconv.ParseInt(limit, 10, 64)
