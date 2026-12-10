@@ -19,6 +19,7 @@ package client
 import (
 	"context"
 	"encoding/json"
+	"github.com/SENERGY-Platform/permissions-v2/pkg/model"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -141,5 +142,27 @@ func TestEmbed(t *testing.T) {
 	if !reflect.DeepEqual(requests, []string{"/test"}) {
 		t.Error(requests)
 		return
+	}
+}
+
+func TestSetPermissionSendsRequestIdOnlyIfSet(t *testing.T) {
+	received := []string{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		received = append(received, r.Header.Get("X-Request-Id"))
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer server.Close()
+	c := New(server.URL)
+
+	_, err, _ := c.SetPermission("Bearer x", "topic", "id", ResourcePermissions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err, _ = c.SetPermissionContext(model.ContextWithRequestId(context.Background(), "req-42"), "Bearer x", "topic", "id", ResourcePermissions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(received, []string{"", "req-42"}) {
+		t.Error(received)
 	}
 }

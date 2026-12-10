@@ -19,6 +19,8 @@ package mock
 import (
 	"context"
 	"errors"
+	"github.com/SENERGY-Platform/models/go/models"
+	"github.com/SENERGY-Platform/permissions-v2/pkg/audit"
 	"github.com/SENERGY-Platform/permissions-v2/pkg/model"
 	"slices"
 	"sort"
@@ -42,12 +44,28 @@ type ResourceWithTime struct {
 	time time.Time
 }
 
-func (this *Mock) MarkResourceAsSynced(ctx context.Context, topicId string, id string) error {
+func (this *Mock) MarkResourceAsSynced(ctx context.Context, topicId string, id string, timestamp time.Time) error {
 	return nil
 }
 
 func (this *Mock) ListUnsyncedResources(ctx context.Context) ([]model.Resource, error) {
 	return []model.Resource{}, nil
+}
+
+func (this *Mock) ListUnsyncedResourcesWithAudit(ctx context.Context) ([]audit.Unsynced, error) {
+	return []audit.Unsynced{}, nil
+}
+
+func (this *Mock) SetResourceWithAudit(ctx context.Context, r model.Resource, t time.Time, synced bool, info models.AuditInfo) (previous *model.ResourcePermissions, err error) {
+	this.mux.Lock()
+	for _, element := range this.resources {
+		if element.Id == r.Id && element.TopicId == r.TopicId {
+			p := element.ResourcePermissions
+			previous = &p
+		}
+	}
+	this.mux.Unlock()
+	return previous, this.SetResource(ctx, r, t, synced)
 }
 
 func (this *Mock) DeleteResource(ctx context.Context, topicId string, id string) error {

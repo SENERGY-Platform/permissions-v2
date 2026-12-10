@@ -102,6 +102,7 @@ func (this *Controller) ImportContext(ctx context.Context, token string, importM
 	}
 
 	if options.IncludePermissions {
+		auditInfo := this.newAuditInfo(ctx, token)
 		topicCache := map[string]model.Topic{}
 
 		for _, resource := range importModel.Permissions {
@@ -123,7 +124,7 @@ func (this *Controller) ImportContext(ctx context.Context, token string, importM
 					topicCache[resource.TopicId] = topic
 				}
 
-				err = this.setPermission(ctx, topic, resource)
+				err = this.setPermission(ctx, topic, resource, auditInfo)
 				if err != nil {
 					return err, http.StatusInternalServerError
 				}

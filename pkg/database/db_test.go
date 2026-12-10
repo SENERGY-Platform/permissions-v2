@@ -52,10 +52,10 @@ func TestSyncMark(t *testing.T) {
 		return
 	}
 
-	t.Run("init", func(t *testing.T) {
-		timeNow := time.Now()
-		timeOld := timeNow.Add(-1 * config.SyncAgeLimit.GetDuration()).Add(-1 * time.Minute)
+	timeNow := time.Now()
+	timeOld := timeNow.Add(-1 * config.SyncAgeLimit.GetDuration()).Add(-1 * time.Minute)
 
+	t.Run("init", func(t *testing.T) {
 		err = db.SetResource(nil, model.Resource{
 			Id:      "a1",
 			TopicId: "topic",
@@ -152,8 +152,28 @@ func TestSyncMark(t *testing.T) {
 		}
 	})
 
+	t.Run("mark as synced with outdated timestamp", func(t *testing.T) {
+		err = db.MarkResourceAsSynced(nil, "topic", "b2", timeOld.Add(-1*time.Hour))
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		list, err := db.ListUnsyncedResources(nil)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		found := false
+		for _, e := range list {
+			found = found || e.Id == "b2"
+		}
+		if !found {
+			t.Error("b2 must stay unsynced")
+		}
+	})
+
 	t.Run("mark as synced", func(t *testing.T) {
-		err = db.MarkResourceAsSynced(nil, "topic", "b2")
+		err = db.MarkResourceAsSynced(nil, "topic", "b2", timeOld)
 		if err != nil {
 			t.Error(err)
 			return

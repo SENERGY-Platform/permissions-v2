@@ -230,7 +230,7 @@ func (this *PermissionsManagementEndpoints) SetPermission(config configuration.C
 			return
 		}
 
-		result, err, code := ctrl.SetPermissionContext(req.Context(), token, topic, id, permissions)
+		result, err, code := ctrl.SetPermissionContext(model.ContextWithRequestId(req.Context(), req.Header.Get(model.RequestIdHeader)), token, topic, id, permissions)
 		if err != nil {
 			http.Error(w, err.Error(), code)
 			return

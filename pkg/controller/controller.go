@@ -24,10 +24,12 @@ import (
 	"time"
 
 	"github.com/SENERGY-Platform/developer-notifications/pkg/client"
+	"github.com/SENERGY-Platform/models/go/models"
 	"github.com/SENERGY-Platform/permissions-v2/pkg/configuration"
 	"github.com/SENERGY-Platform/permissions-v2/pkg/controller/kafka"
 	"github.com/SENERGY-Platform/permissions-v2/pkg/database"
 	"github.com/SENERGY-Platform/permissions-v2/pkg/model"
+	"github.com/google/uuid"
 )
 
 type Controller struct {
@@ -89,7 +91,7 @@ func (this *Controller) notifyError(info error) {
 	}
 }
 
-func (this *Controller) publishPermission(ctx context.Context, topic model.Topic, id string, permissions model.ResourcePermissions) error {
+func (this *Controller) publishPermission(ctx context.Context, topic model.Topic, id string, permissions model.ResourcePermissions, auditInfo *models.AuditInfo, previous *model.ResourcePermissions) error {
 	if topic.PublishToKafkaTopic == "" || topic.PublishToKafkaTopic == "-" {
 		return nil
 	}
@@ -97,7 +99,7 @@ func (this *Controller) publishPermission(ctx context.Context, topic model.Topic
 	if err != nil {
 		return err
 	}
-	err = producer.SendPermissions(this.getTimeoutContext(ctx), topic, id, permissions)
+	err = producer.SendPermissions(this.getTimeoutContext(ctx), topic, id, permissions, auditInfo, previous)
 	if err != nil {
 		return err
 	}
@@ -127,7 +129,7 @@ func (this *Controller) RetryPublishOfUnsyncedResources() error {
 }
 
 func (this *Controller) RetryPublishOfUnsyncedResourcesContext(ctx context.Context) error {
-	list, err := this.db.ListUnsyncedResources(this.getTimeoutContext(ctx))
+	list, err := this.db.ListUnsyncedResourcesWithAudit(this.getTimeoutContext(ctx))
 	if err != nil {
 		return err
 	}
@@ -141,12 +143,18 @@ func (this *Controller) RetryPublishOfUnsyncedResourcesContext(ctx context.Conte
 		if !exists {
 			continue
 		}
-		err = this.publishPermission(ctx, topic, e.Id, e.ResourcePermissions)
+		auditInfo := e.Audit
+		if auditInfo == nil {
+			// unsynced since before audit data was stored; the actor is unknown and the previous state is lost
+			system := models.ResyncAuditInfo(uuid.NewString())
+			auditInfo = &system
+		}
+		err = this.publishPermission(ctx, topic, e.Id, e.ResourcePermissions, auditInfo, e.Previous)
 		if err != nil {
 			this.config.GetLogger().WarnContext(ctx, "RetryPublishOfUnsyncedResources: unable to publishPermission()", "topicId", e.TopicId, "id", e.Id, "error", err)
 			continue
 		}
-		err = this.db.MarkResourceAsSynced(this.getTimeoutContext(ctx), topic.Id, e.Id)
+		err = this.db.MarkResourceAsSynced(this.getTimeoutContext(ctx), topic.Id, e.Id, e.Timestamp)
 		if err != nil {
 			this.config.GetLogger().WarnContext(ctx, "RetryPublishOfUnsyncedResources: unable to mark resource as synced", "topicId", e.TopicId, "id", e.Id, "error", err)
 		}
@@ -171,4 +179,23 @@ func (this *Controller) StartSyncLoop(ctx context.Context) {
 			}
 		}
 	}()
+}
+
+// newAuditInfo describes a change made with the given token. The request id is taken from ctx (header X-Request-Id),
+// or generated.
+func (this *Controller) newAuditInfo(ctx context.Context, tokenStr string) models.AuditInfo {
+	requestId := model.RequestIdFromContext(ctx)
+	if requestId == "" {
+		requestId = uuid.NewString()
+	}
+	actor, err := models.AuditActorFromJwt(tokenStr)
+	if err != nil {
+		this.config.GetLogger().WarnContext(ctx, "unable to read audit actor from token", "error", err)
+		actor = models.AuditActor{Type: models.AuditActorUnknown}
+	}
+	return models.AuditInfo{
+		Time:      time.Now().UTC(),
+		Actor:     actor,
+		RequestId: requestId,
+	}
 }

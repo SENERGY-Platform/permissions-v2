@@ -28,6 +28,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/SENERGY-Platform/models/go/models"
 	"github.com/SENERGY-Platform/permissions-v2/pkg/controller/idmodifier"
 	"github.com/SENERGY-Platform/permissions-v2/pkg/model"
 	"github.com/SENERGY-Platform/service-commons/pkg/jwt"
@@ -234,29 +235,31 @@ func (this *Controller) SetPermissionContext(ctx context.Context, tokenStr strin
 		Id:                  pureId,
 		TopicId:             topic.Id,
 		ResourcePermissions: permissions,
-	})
+	}, this.newAuditInfo(ctx, tokenStr))
 	if err != nil {
 		return result, err, http.StatusInternalServerError
 	}
 	return permissions, nil, http.StatusOK
 }
 
-func (this *Controller) setPermission(ctx context.Context, topic model.Topic, resource model.Resource) (err error) {
+func (this *Controller) setPermission(ctx context.Context, topic model.Topic, resource model.Resource, auditInfo models.AuditInfo) (err error) {
 	publish := topic.PublishToKafkaTopic != "" && topic.PublishToKafkaTopic != "-"
 
-	err = this.db.SetResource(this.getTimeoutContext(ctx), resource, time.Now(), !publish)
+	// audit info and previous permissions are stored with the resource, so that the retry loop publishes them unchanged
+	timestamp := time.Now()
+	previous, err := this.db.SetResourceWithAudit(this.getTimeoutContext(ctx), resource, timestamp, !publish, auditInfo)
 	if err != nil {
 		return err
 	}
 
 	if publish {
-		err = this.publishPermission(ctx, topic, resource.Id, resource.ResourcePermissions)
+		err = this.publishPermission(ctx, topic, resource.Id, resource.ResourcePermissions, &auditInfo, previous)
 		if err != nil {
 			this.config.GetLogger().WarnContext(ctx, "unable to publish permissions update", "topic", topic.PublishToKafkaTopic)
 			this.notifyError(fmt.Errorf("unable to publish permissions update to %v; publish will be retried", topic.PublishToKafkaTopic))
 			return nil
 		} else {
-			err = this.db.MarkResourceAsSynced(this.getTimeoutContext(ctx), topic.Id, resource.Id)
+			err = this.db.MarkResourceAsSynced(this.getTimeoutContext(ctx), topic.Id, resource.Id, timestamp)
 			if err != nil {
 				this.config.GetLogger().WarnContext(ctx, "unable to mark resource as synced", "topicId", topic.Id, "resourceId", resource.Id)
 			}

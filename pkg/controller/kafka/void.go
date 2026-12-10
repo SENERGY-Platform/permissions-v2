@@ -18,6 +18,7 @@ package kafka
 
 import (
 	"context"
+	"github.com/SENERGY-Platform/models/go/models"
 	"github.com/SENERGY-Platform/permissions-v2/pkg/configuration"
 	"github.com/SENERGY-Platform/permissions-v2/pkg/model"
 )
@@ -38,6 +39,6 @@ func (this *VoidProducer) Close() (err error) {
 	return nil
 }
 
-func (this *VoidProducer) SendPermissions(ctx context.Context, topic model.Topic, id string, permissions model.ResourcePermissions) (err error) {
+func (this *VoidProducer) SendPermissions(ctx context.Context, topic model.Topic, id string, permissions model.ResourcePermissions, auditInfo *models.AuditInfo, previous *model.ResourcePermissions) (err error) {
 	return nil
 }

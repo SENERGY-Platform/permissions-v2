@@ -21,6 +21,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/SENERGY-Platform/models/go/models"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -138,7 +139,7 @@ func (this *Controller) handlePermissionSearchExport(ctx context.Context, req mo
 			fmt.Println(string(buf))
 			return true, nil //dry run is counted
 		} else {
-			err = this.setPermission(ctx, topic, resource)
+			err = this.setPermission(ctx, topic, resource, this.newLoadAuditInfo(ctx, req))
 			if err != nil {
 				return true, err
 			}
@@ -147,4 +148,14 @@ func (this *Controller) handlePermissionSearchExport(ctx context.Context, req mo
 
 	}
 	return false, nil
+}
+
+// newLoadAuditInfo: the token of the request is a token for permission-search and may not be an actor of this service,
+// so the actor is read from it if possible and otherwise the change is attributed to the system.
+func (this *Controller) newLoadAuditInfo(ctx context.Context, req model.AdminLoadPermSearchRequest) models.AuditInfo {
+	info := this.newAuditInfo(ctx, req.Token)
+	if info.Actor.Type == models.AuditActorUnknown {
+		return models.SystemAuditInfo(info.RequestId)
+	}
+	return info
 }

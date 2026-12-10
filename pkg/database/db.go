@@ -18,6 +18,8 @@ package database
 
 import (
 	"context"
+	"github.com/SENERGY-Platform/models/go/models"
+	"github.com/SENERGY-Platform/permissions-v2/pkg/audit"
 	"github.com/SENERGY-Platform/permissions-v2/pkg/configuration"
 	"github.com/SENERGY-Platform/permissions-v2/pkg/database/mongo"
 	"github.com/SENERGY-Platform/permissions-v2/pkg/model"
@@ -25,13 +27,18 @@ import (
 )
 
 type Database interface {
-	MarkResourceAsSynced(ctx context.Context, topicId string, id string) error
+	// MarkResourceAsSynced only applies if the resource still has the given timestamp (see audit.Unsynced.Timestamp)
+	MarkResourceAsSynced(ctx context.Context, topicId string, id string, timestamp time.Time) error
 	SetResource(ctx context.Context, r model.Resource, t time.Time, synced bool) (err error)
+	// SetResourceWithAudit is SetResource, additionally returning the previous permissions (nil if new).
+	// If synced is false, info and previous are stored with the resource, see ListUnsyncedResourcesWithAudit.
+	SetResourceWithAudit(ctx context.Context, r model.Resource, t time.Time, synced bool, info models.AuditInfo) (previous *model.ResourcePermissions, err error)
 	GetResource(ctx context.Context, topicId string, id string, options model.GetOptions) (resource model.Resource, err error)
 	DeleteResource(ctx context.Context, topicId string, id string) error
 	DeleteResources(ctx context.Context, topicId string, ids []string) error
 
 	ListUnsyncedResources(ctx context.Context) ([]model.Resource, error)
+	ListUnsyncedResourcesWithAudit(ctx context.Context) ([]audit.Unsynced, error)
 
 	AdminListResourceIds(ctx context.Context, topicId string, options model.ListOptions) ([]string, error)
 	AdminListResources(ctx context.Context, topicId string, listOptions model.ListOptions) (result []model.Resource, err error)

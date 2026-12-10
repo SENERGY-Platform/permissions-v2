@@ -271,6 +271,7 @@ func doWithContext[T any](ctx context.Context, token string, req *http.Request) 
 	if err != nil {
 		return result, err, http.StatusInternalServerError
 	}
+	setRequestId(ctx, req)
 	return do[T](token, req)
 }
 
@@ -279,6 +280,7 @@ func doVoidWithContext(ctx context.Context, token string, req *http.Request) (er
 	if err != nil {
 		return err, http.StatusInternalServerError
 	}
+	setRequestId(ctx, req)
 	return doVoid(token, req)
 }
 
@@ -325,4 +327,12 @@ func doVoid(token string, req *http.Request) (err error, code int) {
 		return fmt.Errorf("unexpected statuscode %v: %v", resp.StatusCode, string(temp)), resp.StatusCode
 	}
 	return nil, resp.StatusCode
+}
+
+// setRequestId forwards a request id set with model.ContextWithRequestId as X-Request-Id header.
+// Without one nothing is sent, the server then generates its own.
+func setRequestId(ctx context.Context, req *http.Request) {
+	if id := model.RequestIdFromContext(ctx); id != "" {
+		req.Header.Set(model.RequestIdHeader, id)
+	}
 }

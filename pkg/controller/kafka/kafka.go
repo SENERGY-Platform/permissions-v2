@@ -26,6 +26,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SENERGY-Platform/models/go/models"
 	"github.com/SENERGY-Platform/permissions-v2/pkg/configuration"
 	"github.com/SENERGY-Platform/permissions-v2/pkg/model"
 	"github.com/segmentio/kafka-go"
@@ -60,7 +61,7 @@ func (this *KafkaProducer) Close() (err error) {
 	return err
 }
 
-func (this *KafkaProducer) SendPermissions(ctx context.Context, topic model.Topic, id string, permissions model.ResourcePermissions) (err error) {
+func (this *KafkaProducer) SendPermissions(ctx context.Context, topic model.Topic, id string, permissions model.ResourcePermissions, auditInfo *models.AuditInfo, previous *model.ResourcePermissions) (err error) {
 	if this.writer == nil {
 		this.config.GetLogger().WarnContext(ctx, "unable to send message to nil topic kafka writer (topic may be disabled by config.DisabledTopicConsumers)")
 		return nil
@@ -69,6 +70,10 @@ func (this *KafkaProducer) SendPermissions(ctx context.Context, topic model.Topi
 		Command: "RIGHTS",
 		Id:      id,
 		Rights:  permissionsToRights(permissions),
+		Audit:   auditInfo,
+	}
+	if previous != nil {
+		cmd.Previous = permissionsToRights(*previous)
 	}
 	var temp []byte
 	temp, err = json.Marshal(cmd)
@@ -88,13 +93,14 @@ func NewKafkaWriter(config configuration.Config, topic model.Topic) *kafka.Write
 	logger := slog.NewLogLogger(config.GetLogger().Handler(), slog.LevelDebug)
 	logger.SetPrefix("KAFKA-PRODUCER] ")
 	writer := &kafka.Writer{
-		Addr:        kafka.TCP(config.KafkaUrl),
-		Topic:       topic.PublishToKafkaTopic,
-		MaxAttempts: 10,
-		Logger:      logger,
-		BatchSize:   1,
-		Balancer:    &KeySeparationBalancer{SubBalancer: &kafka.Hash{}, Seperator: "/"},
-		Compression: kafka.Snappy,
+		Addr:         kafka.TCP(config.KafkaUrl),
+		Topic:        topic.PublishToKafkaTopic,
+		MaxAttempts:  10,
+		Logger:       logger,
+		BatchSize:    1,
+		Balancer:     &KeySeparationBalancer{SubBalancer: &kafka.Hash{}, Seperator: "/"},
+		Compression:  kafka.Snappy,
+		RequiredAcks: kafka.RequireAll, // wait for all in-sync replicas, otherwise audit data may get lost unnoticed
 	}
 	return writer
 }
@@ -176,6 +182,10 @@ type Command struct {
 	Id      string               `json:"id"`
 	Rights  *ResourcePermissions `json:"rights"`
 	Owner   string               `json:"owner,omitempty"`
+
+	// optional, for the audit log
+	Audit    *models.AuditInfo    `json:"audit,omitempty"`
+	Previous *ResourcePermissions `json:"previous,omitempty"` // rights before the change, absent for a new resource
 }
 
 func (this Command) String() string {

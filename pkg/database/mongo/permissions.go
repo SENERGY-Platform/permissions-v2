@@ -18,6 +18,7 @@ package mongo
 
 import (
 	"github.com/SENERGY-Platform/permissions-v2/pkg/model"
+	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
@@ -25,6 +26,7 @@ var PermissionsEntryBson = getBsonFieldObject[PermissionsEntry]()
 
 const PermissionsEntryTimestampBson = "timestamp"
 const PermissionsEntrySyncedBson = "synced"
+const PermissionsEntrySyncAuditBson = "sync_audit"
 
 func init() {
 	CreateCollections = append(CreateCollections, func(db *Database) error {
@@ -59,6 +61,18 @@ type PermissionsEntry struct {
 	ExecuteUsers  []string `json:"execute_users" bson:"execute_users"`
 	ExecuteGroups []string `json:"execute_groups" bson:"execute_groups"`
 	ExecuteRoles  []string `json:"execute_roles" bson:"execute_roles"`
+
+	// SyncAudit is only set while Synced is false and removed by MarkResourceAsSynced.
+	SyncAudit *SyncAuditEntry `json:"sync_audit,omitempty" bson:"sync_audit,omitempty"`
+}
+
+// SyncAuditEntry is the audit data stored with an unsynced change, to be published unchanged by a later retry.
+type SyncAuditEntry struct {
+	// Audit is the json of models.AuditInfo; stored as string to keep the message content independent of bson mapping rules.
+	Audit string `json:"audit,omitempty" bson:"audit,omitempty"`
+	// Previous is the replaced entry (without _id and sync_audit); missing if the resource did not exist.
+	// It is written by the database in the same atomic update that replaces the entry.
+	Previous bson.Raw `json:"-" bson:"previous,omitempty"`
 }
 
 func (this *Database) permissionsCollection() *mongo.Collection {

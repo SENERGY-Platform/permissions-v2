@@ -25,6 +25,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/SENERGY-Platform/models/go/models"
 	"github.com/SENERGY-Platform/permissions-v2/pkg/configuration"
 	"github.com/SENERGY-Platform/permissions-v2/pkg/controller/kafka"
 	"github.com/SENERGY-Platform/permissions-v2/pkg/database"
@@ -38,6 +39,14 @@ type MockProducerProvider struct {
 type MockProducer struct {
 	Err      error
 	Produced map[string]map[string][]model.ResourcePermissions
+	Messages []SentMessage
+}
+
+type SentMessage struct {
+	Id          string
+	Permissions model.ResourcePermissions
+	Audit       *models.AuditInfo
+	Previous    *model.ResourcePermissions
 }
 
 func (this *MockProducer) GetProducer(config configuration.Config, topic model.Topic) (result kafka.Producer, err error) {
@@ -48,10 +57,11 @@ func (this *MockProducer) Close() (err error) {
 	return nil
 }
 
-func (this *MockProducer) SendPermissions(ctx context.Context, topic model.Topic, id string, permissions model.ResourcePermissions) (err error) {
+func (this *MockProducer) SendPermissions(ctx context.Context, topic model.Topic, id string, permissions model.ResourcePermissions, auditInfo *models.AuditInfo, previous *model.ResourcePermissions) (err error) {
 	if this.Err != nil {
 		return this.Err
 	}
+	this.Messages = append(this.Messages, SentMessage{Id: id, Permissions: permissions, Audit: auditInfo, Previous: previous})
 	if _, ok := this.Produced[topic.PublishToKafkaTopic]; !ok {
 		this.Produced[topic.PublishToKafkaTopic] = map[string][]model.ResourcePermissions{}
 	}
