@@ -340,6 +340,24 @@ func TestOptionalPublish(t *testing.T) {
 				},
 			},
 		}
+		if len(consumed) != len(expected) {
+			t.Errorf("\n%v\n%v\n", expected, consumed)
+			return
+		}
+		// audit and previous are checked here and left out of the comparison: the audit time is not predictable
+		for i, cmd := range consumed {
+			if cmd.Audit == nil || cmd.Audit.Actor.Type == "" || cmd.Audit.Time.IsZero() {
+				t.Errorf("message %v: missing audit info: %v", i, cmd)
+			}
+			consumed[i].Audit = nil
+		}
+		if consumed[0].Previous != nil {
+			t.Errorf("first message must not have previous rights: %v", consumed[0])
+		}
+		if !reflect.DeepEqual(consumed[1].Previous, expected[0].Rights) {
+			t.Errorf("previous of the update must be the initial rights:\n%v\n%v\n", expected[0].Rights, consumed[1].Previous)
+		}
+		consumed[1].Previous = nil
 		if !reflect.DeepEqual(consumed, expected) {
 			t.Errorf("\n%v\n%v\n", expected, consumed)
 		}
